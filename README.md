@@ -359,12 +359,16 @@ its containing tab.
   Use `wezterm-agent-state failed` manually or from an additional local hook
   when a surrounding workflow detects failure.
 - opencode: `install.sh` places `integrations/opencode-agent-state.js` in
-  `~/.config/opencode/plugins/`, which opencode auto-loads at startup. It uses
-  documented session, permission, and tool events to cover all four states.
-  opencode reads its plugin directory only when it starts, so restart opencode
-  after installing or updating the plugin; the state is published to the
-  WezTerm pane opencode itself runs in. Without the installer, copy the file to
-  `~/.config/opencode/plugins/` manually.
+  `~/.config/opencode/plugins/`, which opencode auto-loads. It uses the
+  session, permission, and tool events to cover all four states. The file
+  exports both plugin shapes: the opencode 2.x default export (`{ id, setup }`,
+  events read from `context.event.subscribe()`, the tool hook from
+  `context.tool.hook("execute.before")`) and the 1.x named hook function.
+  opencode 2.x runs a background service that reloads a changed plugin file by
+  itself; opencode 1.x reads its plugin directory only when it starts, so
+  restart it after installing or updating the plugin. The state is published
+  to the WezTerm pane opencode itself runs in. Without the installer, copy the
+  file to `~/.config/opencode/plugins/` manually.
 
 Run notification regression tests without sending desktop alerts:
 

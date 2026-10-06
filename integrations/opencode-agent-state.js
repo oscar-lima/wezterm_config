@@ -1,22 +1,55 @@
-export const WezTermAgentState = async ({ $ }) => {
-  const setState = async (state) => {
-    await $`wezterm-agent-state ${state}`
-  }
+// opencode plugin: publishes the agent state of the WezTerm tab opencode runs in.
+//
+// opencode 2.x loads a plugin from its default export, `{ id, setup(context) }`;
+// opencode 1.x calls every exported function with `{ $, ... }` and expects a
+// hook object back. Both shapes are exported so one file serves both versions.
+import { spawn } from "node:child_process"
 
-  return {
-    "tool.execute.before": async () => {
-      await setState("running")
-    },
-    event: async ({ event }) => {
-      if (event.type === "permission.asked") {
-        await setState("attention")
-      } else if (event.type === "permission.replied") {
-        await setState("running")
-      } else if (event.type === "session.error") {
-        await setState("failed")
-      } else if (event.type === "session.idle") {
-        await setState("completed")
-      }
-    },
-  }
+const setState = (state) =>
+  new Promise((resolve) => {
+    const child = spawn("wezterm-agent-state", [state], { stdio: "ignore" })
+    child.on("error", () => resolve())
+    child.on("exit", () => resolve())
+  })
+
+const stateForEvent = (type) => {
+  if (type === "permission.asked") return "attention"
+  if (type === "permission.replied") return "running"
+  if (type === "session.error") return "failed"
+  if (type === "session.idle") return "completed"
+  return undefined
 }
+
+// opencode 2.x
+export default {
+  id: "wezterm-agent-state",
+  async setup(context) {
+    await context.tool.hook("execute.before", async () => {
+      await setState("running")
+    })
+    const abort = new AbortController()
+    const events = context.event.subscribe({ signal: abort.signal })
+    ;(async () => {
+      try {
+        for await (const event of events) {
+          const state = stateForEvent(event?.type)
+          if (state) await setState(state)
+        }
+      } catch {
+        // the subscription ends when opencode shuts the plugin down
+      }
+    })()
+    return () => abort.abort()
+  },
+}
+
+// opencode 1.x
+export const WezTermAgentState = async () => ({
+  "tool.execute.before": async () => {
+    await setState("running")
+  },
+  event: async ({ event }) => {
+    const state = stateForEvent(event?.type)
+    if (state) await setState(state)
+  },
+})
