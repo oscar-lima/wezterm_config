@@ -207,7 +207,7 @@ def activate_pane(wezterm: str, pane_id: str) -> None:
     if not wezterm or not pane_id:
         return
     subprocess.run(
-        [wezterm, "cli", "activate-pane", "--pane-id", pane_id],
+        [wezterm, "cli", "--no-auto-start", "activate-pane", "--pane-id", pane_id],
         check=False,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
